@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>شاشة المعلم: مراجعة النسبة والتناسب</title><link rel="stylesheet" href="style.css">
+<style>
+main{max-width:1180px;margin:auto;padding:20px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-bottom:8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}#qr{display:block;width:100%;background:#fff}#qr svg{display:block;width:100%;height:auto}
+#side{display:grid;gap:18px}textarea{width:100%;min-height:170px;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.nums .card{padding:12px 16px}.nums b{display:block;font-size:1.9rem;line-height:1.3;color:var(--main)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:470px}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}th{font-size:.85rem;color:var(--soft)}td:nth-child(3){min-width:130px}
+td button{padding:5px 12px;font-size:.85rem}.off{color:var(--no)}#hard li{margin-bottom:8px}#hard{padding-inline-start:22px;margin:0}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:14px}}
+</style></head><body><main>
+<header><div><h1>شاشة المعلم</h1><span id="net" class="net">جارٍ الاتصال</span> <span id="ph" class="small soft"></span></div>
+<div class="acts"><button id="go">ابدأ المراجعة</button><button id="end" class="alt">أنهِ المراجعة</button><button id="new" class="alt">جلسة جديدة</button><button id="csv" class="alt">تنزيل النتائج</button></div></header>
+<div id="side"><section class="card"><h2>امسح الرمز للدخول</h2><div id="qr"></div><p class="acts" style="margin-top:12px"><button id="cp" class="alt">نسخ رابط الطلاب</button></p></section>
+<section class="card"><h2>أسماء الطلاب</h2><p class="small soft">اسم في كل سطر. تبقى الأسماء على جهازك وتصل إلى الطلاب مشفّرة.</p><textarea id="ros" aria-label="أسماء الطلاب"></textarea><p style="margin-top:8px"><button id="sv">حفظ الأسماء</button> <span id="svm" class="small soft" role="status"></span></p></section></div>
+<div><div class="nums"><div class="card"><span class="small">دخلوا</span><b id="c1"></b></div><div class="card"><span class="small">أكملوا</span><b id="c2"></b></div><div class="card"><span class="small">متوسط الصحيح</span><b id="c3"></b></div></div>
+<section class="card"><h2>الطلاب</h2><p id="emp" class="soft">لم يدخل أحد بعد. اعرض الرمز على الطلاب، وستظهر أسماؤهم هنا فور دخولهم.</p><div class="wrap"><table id="tb" hidden><thead><tr><th>الاسم</th><th>الحالة</th><th>التقدم</th><th>الصحيح</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card" id="hs" style="margin-top:18px" hidden><h2>أكثر الأسئلة خطأً</h2><ol id="hard"></ol></section></div>
+</main>
+<script src="questions.js"></script><script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="shared.js"></script>
+<script>
+(async()=>{
+// الرابط الخاص بالمعلم يحمل مفتاحه: #<مفتاح الغرفة 22><المفتاح الخاص 128>
+let code=location.hash.slice(1);if(!/^[\w-]{150}$/.test(code))code=store.get("rv4:teacher");
+if(!code){const kp=await crypto.subtle.generateKey(EC,true,["sign","verify"]),j=await crypto.subtle.exportKey("jwk",kp.privateKey);code=rnd(16)+b64([...unb64(j.d),...unb64(j.x),...unb64(j.y)])}
+store.set("rv4:teacher",code);history.replaceState(null,"","#"+code);
+const k=code.slice(0,22),r=unb64(code.slice(22)),part=i=>b64(r.slice(i*32,i*32+32));
+const priv=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",d:part(0),x:part(1),y:part(2)},EC,false,["sign"]);
+const pubRaw=new Uint8Array([4,...r.slice(32)]),pub=b64(pubRaw),fp=b64((await sha(pubRaw)).slice(0,16)),room=await openRoom(k);
+const url=new URL("index.html#"+k+fp,location.href).href;
+const q=qrcode(0,"M");q.addData(url);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
+const LS="rv4t:"+k;
+let S=store.get(LS)||{phase:"lobby",sid:rnd(6),roster:Array.from({length:30},(_,i)=>ar("طالب "+(i+1))),st:{},kick:[],ts:0};
+const seen={};let send,timer;
+async function state(){S.ts=Math.max(Date.now(),S.ts+1);store.set(LS,S);if(!send)return;
+  const taken={};for(const n in S.st)taken[n]=S.st[n].id;
+  const body=JSON.stringify({phase:S.phase,sid:S.sid,roster:S.roster,taken,kick:S.kick.slice(-60),ts:S.ts});
+  send("/t",{pub,sig:b64(await crypto.subtle.sign(SIG,priv,enc.encode(body))),body},true)}
+const soon=()=>{clearTimeout(timer);timer=setTimeout(state,250)};
+function onMsg(m){
+  if(!m||typeof m.id!=="string"||m.sid!==S.sid||S.kick.includes(m.id)||!S.roster.includes(m.n))return;
+  const o=Object.hasOwn(S.st,m.n)?S.st[m.n]:null;
+  if(m.bye){if(o&&o.id===m.id&&S.phase==="lobby"){delete S.st[m.n];soon();draw()}return}
+  if(typeof m.a!=="string"||m.a.length!==N||!/^[-0-3]+$/.test(m.a))return;
+  if(!o){S.st[m.n]={id:m.id,a:m.a};soon()}
+  else if(o.id!==m.id)return soon();
+  else if(doneOf(m.a)>=doneOf(o.a))o.a=m.a;
+  seen[m.n]=Date.now();store.set(LS,S);draw();
+}
+const td=(t,c)=>{const e=document.createElement("td");e.textContent=t;if(c)e.className=c;return e};
+function draw(){
+  const L=S.roster.filter(n=>Object.hasOwn(S.st,n)).map(n=>({n,a:S.st[n].a,on:Date.now()-(seen[n]||0)<45000})).sort((x,y)=>S.phase==="lobby"?0:scoreOf(y.a)-scoreOf(x.a));
+  $("c1").textContent=ar(`${L.length} / ${S.roster.length}`);$("c2").textContent=ar(L.filter(x=>doneOf(x.a)===N).length);
+  $("c3").textContent=L.length?ar((L.reduce((s,x)=>s+scoreOf(x.a),0)/L.length).toFixed(1)):"٠";
+  $("ph").textContent={lobby:"الطلاب في غرفة الانتظار",run:"المراجعة جارية",end:"انتهت المراجعة"}[S.phase];
+  $("go").disabled=S.phase==="run";$("go").textContent=S.phase==="end"?"أعد فتح المراجعة":"ابدأ المراجعة";$("end").disabled=S.phase!=="run";
+  $("emp").hidden=!!L.length;$("tb").hidden=!L.length;
+  $("rows").replaceChildren(...L.map(x=>{const d=doneOf(x.a),tr=document.createElement("tr"),p=td(""),b=td(""),B=document.createElement("button");
+    p.innerHTML=`<span class="small">${ar(d+" / "+N)}</span><div class="bar"><i style="width:${d/N*100}%"></i></div>`;
+    B.className="alt";B.textContent="إخراج";B.onclick=()=>{S.kick.push(S.st[x.n].id);delete S.st[x.n];state();draw()};b.append(B);
+    tr.append(td(x.n),d===N?td("أكمل"):!x.on?td("غير متصل","off"):td(S.phase==="lobby"?"ينتظر":S.phase==="run"?"يحل الآن":"توقف"),p,td(ar(scoreOf(x.a))),b);return tr}));
+  const H=QUESTIONS.map((Q,i)=>{const z=L.filter(x=>x.a[i]!=="-");return{Q,w:z.filter(x=>x.a[i]!=="0").length,t:z.length}}).filter(h=>h.w).sort((a,b)=>b.w/b.t-a.w/a.t||b.w-a.w).slice(0,5);
+  $("hs").hidden=!H.length;$("hard").replaceChildren(...H.map(h=>{const e=document.createElement("li");e.innerHTML=`${math(h.Q.t)} <span class="small off">أخطأ ${ar(h.w+" من "+h.t)}</span>`;return e}));
+}
+const set=p=>{S.phase=p;state();draw()};
+$("go").onclick=()=>set("run");$("end").onclick=()=>set("end");
+let arm=0;$("new").onclick=()=>{if(Date.now()-arm>4000){arm=Date.now();$("new").textContent="اضغط ثانية لمسح النتائج";setTimeout(()=>$("new").textContent="جلسة جديدة",4000);return}arm=0;$("new").textContent="جلسة جديدة";S.sid=rnd(6);S.st={};S.kick=[];set("lobby")};
+$("ros").value=S.roster.join("\n");
+$("sv").onclick=()=>{const l=[...new Set($("ros").value.split("\n").map(s=>s.trim().slice(0,60)).filter(Boolean))].slice(0,150);if(!l.length)return $("svm").textContent="أدخل اسمًا واحدًا على الأقل.";S.roster=l;for(const n in S.st)if(!l.includes(n))delete S.st[n];$("ros").value=l.join("\n");$("svm").textContent=ar(`حُفظ ${l.length} اسمًا`);state();draw()};
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("cp").textContent="نُسخ الرابط"}catch{prompt("رابط الطلاب",url)}};
+$("csv").onclick=()=>{const c=s=>'"'+(/^[=+\-@]/.test(s)?"'":"")+String(s).replace(/"/g,'""')+'"',rows=[["الاسم","أجاب","الصحيح",...LESSONS]];
+  for(const n of S.roster){const a=S.st[n]?.a;rows.push(a?[n,doneOf(a),scoreOf(a),...LESSONS.map((_,i)=>scoreOf(a.slice(i*5,i*5+5)))]:[n,"لم يدخل"])}
+  const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(c).join(",")).join("\r\n")],{type:"text/csv"})),A=document.createElement("a");A.href=u;A.download="نتائج-المراجعة.csv";A.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+send=link(room,room.base+"/s/+",onMsg,n=>{$("net").className="net"+(n?" on":"");$("net").textContent=n?"متصل":"جارٍ الاتصال"},state);
+setInterval(state,8000);setInterval(draw,10000);draw();
+})();
+</script></body></html>

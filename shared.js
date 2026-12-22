@@ -1,0 +1,31 @@
+// اتصال مشفّر بين جهاز المعلم وأجهزة الطلاب عبر وسطاء MQTT عامين.
+const BROKERS=window.TEST_BROKERS||["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
+const enc=new TextEncoder(),dec=new TextDecoder(),EC={name:"ECDSA",namedCurve:"P-256"},SIG={name:"ECDSA",hash:"SHA-256"};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
+const sha=async u=>new Uint8Array(await crypto.subtle.digest("SHA-256",u));
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const ar=s=>String(s).replace(/(\d)\.(\d)/g,"$1٫$2").replace(/%/g,"٪").replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+// نص الأسئلة من ملفنا نحن؛ الأسماء لا تمر من هنا أبدًا.
+const math=s=>ar(s).replace(/</g,"&lt;").replace(/\{([^/}]+)\/([^}]+)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+
+async function openRoom(k){
+  const raw=unb64(k),key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);
+  const h=await sha(raw),base="rv4/"+[...h.slice(0,12)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return{base,
+    async seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(o))));return b64([...iv,...c])},
+    async open(s){const u=unb64(s);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12))))}};
+}
+// يتصل بكل الوسطاء معًا: يكفي أن يعمل واحد منها عند الطرفين.
+function link(room,topic,onMsg,onStatus,onUp){
+  const cs=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:"r"+rnd(9),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30});
+    c.on("connect",()=>{c.subscribe(topic,()=>onUp&&onUp());onStatus(cs.filter(x=>x.connected).length||1)});
+    c.on("close",()=>onStatus(cs.filter(x=>x.connected).length));c.on("error",()=>{});
+    c.on("message",async(t,p)=>{let m;try{m=await room.open(p.toString())}catch{return}onMsg(m)});return c});
+  return async(sub,o,retain)=>{const s=await room.seal(o);for(const c of cs)if(c.connected)c.publish(room.base+sub,s,{retain:!!retain})};
+}
+const scoreOf=a=>[...a].filter(x=>x==="0").length;
+const doneOf=a=>[...a].filter(x=>x!=="-").length;
+const N=QUESTIONS.length;

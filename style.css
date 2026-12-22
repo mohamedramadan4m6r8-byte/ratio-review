@@ -1,0 +1,18 @@
+@font-face{font-family:Readex;src:url(fonts/readex-pro-arabic-400-normal.woff2);font-weight:400;unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Readex;src:url(fonts/readex-pro-arabic-700-normal.woff2);font-weight:700;unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Readex;src:url(fonts/readex-pro-latin-400-normal.woff2);font-weight:400;unicode-range:U+0000-00FF,U+2212,U+2248}
+@font-face{font-family:Readex;src:url(fonts/readex-pro-latin-700-normal.woff2);font-weight:700;unicode-range:U+0000-00FF,U+2212,U+2248}
+:root{--ink:#17324a;--soft:#587085;--paper:#f3f7f9;--card:#fff;--line:#cfdde5;--main:#0b6e76;--main-d:#084f56;--sun:#f2b035;--ok:#1c7d4c;--okbg:#e2f4e9;--no:#b8382f;--nobg:#fbe8e6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font-family:Readex,Tahoma,sans-serif;color:var(--ink);line-height:1.7;background:var(--paper) linear-gradient(#e3ecf1 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(#e6eef2 1px,transparent 1px),linear-gradient(90deg,#e6eef2 1px,transparent 1px)}
+h1,h2,p{margin:0}button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:var(--main);color:#fff;font-weight:700}
+button:hover{background:var(--main-d)}button:disabled{opacity:.45;cursor:default}
+button.alt{background:#fff;color:var(--main);box-shadow:inset 0 0 0 2px var(--main)}button.alt:hover{background:#e8f3f4}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.soft{color:var(--soft)}.small{font-size:.85rem}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .2em;font-size:.88em}
+.fr>span{padding:0 .3em}.fr>span:first-child{border-bottom:2px solid currentColor}
+.net{font-size:.8rem;display:inline-flex;gap:6px;align-items:center}.net::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--no)}.net.on::before{background:var(--ok)}
+.bar{height:10px;background:#dbe6ec;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);transition:width .3s}
