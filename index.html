@@ -17,7 +17,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 .row{display:flex;justify-content:space-between;gap:10px}#res{text-align:center}#res strong{font-size:3rem;color:var(--main);line-height:1.3;display:block}
 #per{display:grid;gap:12px;text-align:right;margin-top:20px}
 </style></head><body><main>
-<header><h1>مراجعة النسبة والتناسب</h1><span id="net" class="net">جارٍ الاتصال</span></header>
+<header><div><h1>مراجعة النسبة والتناسب</h1><p id="cls" class="small soft"></p></div><span id="net" class="net">جارٍ الاتصال</span></header>
 <section id="msg" class="card"><h2 id="mh">لحظة من فضلك</h2><p id="mp" class="soft">ننتظر أن يفتح المعلم شاشة المراجعة.</p></section>
 <section id="pick" class="card" hidden><h2>اختر اسمك</h2><p id="pn" class="soft">ابحث عن اسمك في القائمة واضغط عليه.</p><input id="find" type="search" placeholder="ابحث عن اسمك" aria-label="ابحث عن اسمك"><div id="names"></div></section>
 <section id="wait" class="card" hidden><p>أهلًا</p><b id="wn"></b><div class="scale" aria-hidden="true"><i></i><i></i><i></i></div><p>أنت في غرفة الانتظار. ستبدأ المراجعة تلقائيًا عندما يسمح المعلم بالدخول.</p><p><button id="chg" class="alt" style="margin-top:20px">هذا ليس اسمي</button></p></section>
@@ -60,6 +60,7 @@ function names(){
 }
 function render(){
   if(!st)return;
+  $("cls").textContent=st.cls||"";
   if(st.phase==="end"&&!me.id)return say("انتهت المراجعة","أغلق المعلم الدخول إلى هذه المراجعة.");
   if(!me.id){names();return show("pick")}
   $("wn").textContent=me.n;
