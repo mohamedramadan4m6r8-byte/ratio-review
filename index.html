@@ -5,6 +5,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 #names{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:14px}
 #names button{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:400;padding:12px 8px;overflow-wrap:anywhere}
 #names button:hover{box-shadow:inset 0 0 0 2px var(--main)}#names button:disabled{text-decoration:line-through;background:#edf2f5}
+#cls2{display:grid;gap:12px;margin-top:16px}#cls2 button{font-size:1.25rem;padding:20px}
 #find{width:100%;margin-top:14px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
 #wait{text-align:center;padding:44px 20px}#wait b{display:block;font-size:1.7rem;color:var(--main);overflow-wrap:anywhere}
 .scale{display:flex;justify-content:center;gap:9px;margin:26px 0}.scale i{width:16px;height:16px;border-radius:4px;background:var(--sun);animation:b 1.5s infinite}.scale i:nth-child(2){animation-delay:.2s}.scale i:nth-child(3){animation-delay:.4s}@keyframes b{50%{opacity:.2;transform:translateY(6px)}}
@@ -19,7 +20,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 </style></head><body><main>
 <header><div><h1>مراجعة النسبة والتناسب</h1><p id="cls" class="small soft"></p></div><span id="net" class="net">جارٍ الاتصال</span></header>
 <section id="msg" class="card"><h2 id="mh">لحظة من فضلك</h2><p id="mp" class="soft">ننتظر أن يفتح المعلم شاشة المراجعة.</p></section>
-<section id="pick" class="card" hidden><h2>اختر اسمك</h2><p id="pn" class="soft">ابحث عن اسمك في القائمة واضغط عليه.</p><input id="find" type="search" placeholder="ابحث عن اسمك" aria-label="ابحث عن اسمك"><div id="names"></div></section>
+<section id="cl" class="card" hidden><h2>اختر فصلك</h2><div id="cls2"></div></section>
+<section id="pick" class="card" hidden><h2>اختر اسمك</h2><p id="pn" class="soft">ابحث عن اسمك في القائمة واضغط عليه.</p><input id="find" type="search" placeholder="ابحث عن اسمك" aria-label="ابحث عن اسمك"><div id="names"></div><p id="ccp" hidden style="margin-top:16px"><button id="cc" class="alt">تغيير الفصل</button></p></section>
 <section id="wait" class="card" hidden><p>أهلًا</p><b id="wn"></b><div class="scale" aria-hidden="true"><i></i><i></i><i></i></div><p>أنت في غرفة الانتظار. ستبدأ المراجعة تلقائيًا عندما يسمح المعلم بالدخول.</p><p><button id="chg" class="alt" style="margin-top:20px">هذا ليس اسمي</button></p></section>
 <section id="quiz" hidden><div class="row small"><span id="qn"></span><span id="qs"></span></div><div class="bar" style="margin:6px 0 14px"><i id="pb"></i></div><div class="card"><span id="ql" class="small soft"></span><p id="qt"></p><div id="opts"></div><div id="fb" role="status" hidden></div><button id="next" hidden>السؤال التالي</button></div></section>
 <section id="res" class="card" hidden><h2 id="rh"></h2><strong id="rs"></strong><p id="rp" class="soft"></p><div id="per"></div></section>
@@ -27,10 +29,16 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 <script src="questions.js"></script><script src="mqtt.min.js"></script><script src="shared.js"></script>
 <script>
 (async()=>{
-const show=id=>["msg","pick","wait","quiz","res"].forEach(x=>$(x).hidden=x!==id);
+const show=id=>["msg","cl","pick","wait","quiz","res"].forEach(x=>$(x).hidden=x!==id);
 const say=(h,p)=>{$("mh").textContent=h;$("mp").textContent=p;show("msg")};
-const code=location.hash.slice(1);
-if(!/^[\w-]{44}$/.test(code)||!window.crypto?.subtle)return say("الرابط غير مكتمل","امسح رمز QR المعروض عند المعلم مرة أخرى.");
+const all=location.hash.slice(1);let code=all;
+if(!/^([\w-]{44})+$/.test(all)||!window.crypto?.subtle)return say("الرابط غير مكتمل","امسح رمز QR المعروض عند المعلم مرة أخرى.");
+if(all.length>44){ // رابط موحد: رمز لكل فصل، 44 حرفًا لكل منها
+  const cs=all.match(/.{44}/g),PK="rv4:class:"+all.slice(0,22);let i=store.get(PK);
+  if(i===null||!cs[i]){show("cl");i=await new Promise(r=>$("cls2").replaceChildren(...cs.map((_,j)=>{const b=document.createElement("button");b.textContent=CLASSES[j]||"الفصل "+ar(j+1);b.onclick=()=>r(j);return b})));store.set(PK,i)}
+  code=cs[i];$("cls").textContent=CLASSES[i]||"";$("ccp").hidden=false;$("cc").onclick=()=>{store.set(PK,null);location.reload()};
+  say("لحظة من فضلك","ننتظر أن يفتح المعلم شاشة المراجعة.");
+}
 const k=code.slice(0,22),fp=code.slice(22),LS="rv4:"+k,room=await openRoom(k);
 let me=store.get(LS)||{ts:0},st=null,cur=null,send,sentAt=0;
 const save=()=>store.set(LS,me);

@@ -29,3 +29,6 @@ function link(room,topic,onMsg,onStatus,onUp){
 const scoreOf=a=>[...a].filter(x=>x==="0").length;
 const doneOf=a=>[...a].filter(x=>x!=="-").length;
 const N=QUESTIONS.length;
+// أسماء الفصول بترتيبها في رابط الطلاب الموحد.
+const CLASSES=["أول متوسط أ","أول متوسط ب"];
+addEventListener("hashchange",()=>location.reload());

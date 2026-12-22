@@ -2,6 +2,7 @@
 <style>
 main{max-width:1180px;margin:auto;padding:20px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-bottom:8px}
+#choose{grid-column:1/-1;max-width:520px;margin:12vh auto;width:100%}#chl button{flex:1;font-size:1.25rem;padding:20px}#tabs{margin-top:8px}#tabs button{padding:6px 16px}.pickc>:not(#choose){display:none!important}
 .acts{display:flex;gap:10px;flex-wrap:wrap}#qr{display:block;width:100%;background:#fff}#qr svg{display:block;width:100%;height:auto}
 #side{display:grid;gap:18px}textarea{width:100%;min-height:170px;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.nums .card{padding:12px 16px}.nums b{display:block;font-size:1.9rem;line-height:1.3;color:var(--main)}
@@ -18,7 +19,8 @@ dialog{border:0;border-radius:18px;padding:0;width:min(720px,94vw);max-height:88
 @media(max-width:820px){#gt tr>:first-child button{width:120px}}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:14px}}
 </style></head><body><main>
-<header><div><h1 id="h1">شاشة المعلم</h1><span id="net" class="net">جارٍ الاتصال</span> <span id="ph" class="small soft"></span></div>
+<section id="choose" class="card" hidden><h2>اختر الفصل</h2><div id="chl" class="acts"></div></section>
+<header id="hd"><div><h1 id="h1">شاشة المعلم</h1><span id="net" class="net">جارٍ الاتصال</span> <span id="ph" class="small soft"></span><div id="tabs" class="acts" hidden></div></div>
 <div class="acts"><button id="go">ابدأ المراجعة</button><button id="end" class="alt">أنهِ المراجعة</button><button id="new" class="alt">جلسة جديدة</button><button id="csv" class="alt">تنزيل النتائج</button></div></header>
 <div id="side"><section class="card"><h2>امسح الرمز للدخول</h2><div id="qr"></div><p class="acts" style="margin-top:12px"><button id="cp" class="alt">نسخ رابط الطلاب</button></p></section>
 <section class="card"><h2>أسماء الطلاب</h2><p class="small soft">اسم في كل سطر. تبقى الأسماء على جهازك وتصل إلى الطلاب مشفّرة.</p><textarea id="ros" aria-label="أسماء الطلاب"></textarea><p style="margin-top:8px"><button id="sv">حفظ الأسماء</button> <span id="svm" class="small soft" role="status"></span></p></section></div>
@@ -32,19 +34,33 @@ dialog{border:0;border-radius:18px;padding:0;width:min(720px,94vw);max-height:88
 <script>
 (async()=>{
 // الرابط الخاص بالمعلم يحمل مفتاحه: #<مفتاح الغرفة 22><المفتاح الخاص 128>
-let [code,list]=location.hash.slice(1).split(".");if(!/^[\w-]{150}$/.test(code))code=store.get("rv4:teacher");
+const unpack=async s=>JSON.parse(await new Response(new Blob([unb64(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+// رابط موحد: فصل!فصل. يُحفظ على جهاز المعلم فيكفي بعدها فتح teacher.html.
+let H=location.hash.slice(1),many=null;if(!H)H=store.get("rv4:bundle")||"";
+if(H.includes("!")){
+  many=H.split("!");store.set("rv4:bundle",H);if(!location.hash)history.replaceState(null,"","#"+H);
+  const names=await Promise.all(many.map(async(m,i)=>{try{return(await unpack(m.split(".")[1])).c}catch{return CLASSES[i]}}));
+  let i=null;try{i=sessionStorage.getItem("rv4:cur")}catch{}
+  const mkb=(j,f)=>{const b=document.createElement("button");b.textContent=names[j];b.onclick=f;return b};
+  if(i===null||!many[i]){document.querySelector("main").classList.add("pickc");$("choose").hidden=false;
+    i=await new Promise(r=>$("chl").replaceChildren(...many.map((_,j)=>mkb(j,()=>r(j)))));document.querySelector("main").classList.remove("pickc");$("choose").hidden=true;try{sessionStorage.setItem("rv4:cur",i)}catch{}}
+  $("tabs").hidden=false;$("tabs").replaceChildren(...many.map((_,j)=>{const b=mkb(j,()=>{try{sessionStorage.setItem("rv4:cur",j)}catch{}location.reload()});if(j==i){b.disabled=true;b.style.opacity=1;b.ariaCurrent="true"}else b.className="alt";return b}));
+  H=many[i];
+}
+let [code,list]=H.split(".");if(!/^[\w-]{150}$/.test(code))code=store.get("rv4:teacher");
 if(!code){const kp=await crypto.subtle.generateKey(EC,true,["sign","verify"]),j=await crypto.subtle.exportKey("jwk",kp.privateKey);code=rnd(16)+b64([...unb64(j.d),...unb64(j.x),...unb64(j.y)])}
-store.set("rv4:teacher",code);history.replaceState(null,"","#"+code);
+if(!many){store.set("rv4:teacher",code);history.replaceState(null,"","#"+code)}
 const k=code.slice(0,22),r=unb64(code.slice(22)),part=i=>b64(r.slice(i*32,i*32+32));
 const priv=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",d:part(0),x:part(1),y:part(2)},EC,false,["sign"]);
 const pubRaw=new Uint8Array([4,...r.slice(32)]),pub=b64(pubRaw),fp=b64((await sha(pubRaw)).slice(0,16)),room=await openRoom(k);
-const url=new URL("index.html#"+k+fp,location.href).href;
+const stu=await Promise.all((many||[code]).map(async m=>{const c=m.split(".")[0];return c.slice(0,22)+b64((await sha(new Uint8Array([4,...unb64(c.slice(22)).slice(32)]))).slice(0,16))}));
+const url=new URL("index.html#"+stu.join(""),location.href).href;
 const q=qrcode(0,"M");q.addData(url);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
 const LS="rv4t:"+k;
 let S=store.get(LS)||{phase:"lobby",sid:rnd(6),roster:Array.from({length:30},(_,i)=>ar("طالب "+(i+1))),st:{},kick:[],ts:0};
 // قائمة الأسماء قد تصل داخل الرابط بعد النقطة؛ هذا الجزء لا يُرسل إلى أي خادم. تُستورد مرة واحدة.
 if(list&&S.imp!==list)try{
-  let l=JSON.parse(await new Response(new Blob([unb64(list)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+  let l=await unpack(list);
   if(l&&typeof l.c==="string"){S.cls=l.c;l=l.l}
   if(Array.isArray(l)&&l.length&&l.every(n=>typeof n==="string")){S.roster=l;S.imp=list;for(const n in S.st)if(!l.includes(n))delete S.st[n];store.set(LS,S)}
 }catch{}
