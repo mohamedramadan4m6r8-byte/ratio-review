@@ -30,7 +30,16 @@ function link(room,topic,onMsg,onStatus,onUp){
 const tab={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const scoreOf=a=>[...a].filter(x=>x==="0").length;
 const doneOf=a=>[...a].filter(x=>x!=="-").length;
-const N=QUESTIONS.length;
+const N=QUESTIONS.length,ALL=QUESTIONS.map((_,i)=>i);
+// يختار الأسئلة بالتساوي من الدروس المحددة، ويبقي ترتيبها كما في الكتاب.
+function pickQs(les,cnt){
+  const by=les.map(l=>ALL.filter(i=>QUESTIONS[i].l===l)),out=[];
+  for(let r=0;r<5;r++)for(const b of by)if(b[r]!=null&&(!cnt||out.length<cnt))out.push(b[r]);
+  return out.sort((a,b)=>a-b);
+}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return ar(String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0"))};
+const lessonsIn=qs=>LESSONS.map((name,l)=>({name,l,qs:qs.filter(i=>QUESTIONS[i].l===l)})).filter(x=>x.qs.length);
+const right=(a,qs)=>qs.filter(i=>a[i]==="0").length;
 // ترتيب الخيارات واحد عند الجميع كي تتطابق الحروف بين شاشة المعلم وجوالات الطلاب.
 const LET=["أ","ب","ج","د"];
 function order(q){const r=[0,1,2,3];let s=(q+7)*2654435761>>>0;for(let i=3;i;i--){s=Math.imul(s^(s>>>15),2246822507)+q+1>>>0;const j=(s>>>9)%(i+1);[r[i],r[j]]=[r[j],r[i]]}return r}
