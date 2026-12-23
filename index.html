@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مراجعة النسبة والتناسب</title><link rel="stylesheet" href="style.css?v=6">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مراجعة النسبة والتناسب</title><link rel="stylesheet" href="style.css?v=7">
 <style>
 main{max-width:560px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font-size:1.25rem}h2{font-size:1.35rem;line-height:1.5}
@@ -15,19 +15,20 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 #opts button{text-align:right;background:#fff;color:var(--ink);font-weight:400;font-size:1.08rem;min-height:54px;padding:9px 14px;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;gap:12px;align-items:center;opacity:1}
 #opts button em{font-style:normal;font-weight:700;color:var(--main);min-width:1.4em}
 #opts .ok{background:var(--okbg);box-shadow:inset 0 0 0 2px var(--ok)}#opts .no{background:var(--nobg);box-shadow:inset 0 0 0 2px var(--no)}
-#fb{margin-top:16px;padding:12px 14px;border-radius:12px}#fb.ok{background:var(--okbg)}#fb.no{background:var(--nobg)}#hint{margin-top:14px;text-align:center}
+#fb{margin-top:16px;padding:12px 14px;border-radius:12px}#fb.ok{background:var(--okbg)}#fb.no{background:var(--nobg)}#nav,#ra{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}#ra{margin-top:24px}#ra>[hidden]+button{grid-column:1/-1}
+#hint{margin-top:14px;text-align:center}
 .row{display:flex;justify-content:space-between;gap:10px}#res{text-align:center}#res strong{font-size:3rem;color:var(--main);line-height:1.3;display:block}
 #per{display:grid;gap:12px;text-align:right;margin-top:20px}
 </style></head><body><main>
-<header><div><h1>مراجعة النسبة والتناسب</h1><p id="cls" class="small soft"></p></div><div id="hr"><span id="net" class="net">جارٍ الاتصال</span><button id="out" class="alt" hidden>خروج</button></div></header>
+<header><div><h1>مراجعة النسبة والتناسب</h1><p id="cls" class="small soft"></p></div><div id="hr"><span id="net" class="net">جارٍ الاتصال</span><button id="out" class="alt" hidden>تسجيل خروج</button></div></header>
 <section id="msg" class="card"><h2 id="mh">لحظة من فضلك</h2><p id="mp" class="soft">ننتظر أن يفتح المعلم شاشة المراجعة.</p></section>
 <section id="cl" class="card" hidden><h2>اختر فصلك</h2><div id="cls2"></div></section>
 <section id="pick" class="card" hidden><h2>اختر اسمك</h2><p id="pn" class="soft">ابحث عن اسمك في القائمة واضغط عليه.</p><input id="find" type="search" placeholder="ابحث عن اسمك" aria-label="ابحث عن اسمك"><div id="names"></div><p id="ccp" hidden style="margin-top:16px"><button id="cc" class="alt">تغيير الفصل</button></p></section>
 <section id="wait" class="card" hidden><p>أهلًا</p><b id="wn"></b><div class="scale" aria-hidden="true"><i></i><i></i><i></i></div><p>أنت في غرفة الانتظار. ستبدأ المراجعة تلقائيًا عندما يسمح المعلم بالدخول.</p><p><button id="chg" class="alt" style="margin-top:20px">هذا ليس اسمي</button></p></section>
-<section id="quiz" hidden><div class="row small"><span id="qn"></span><span id="qs"></span></div><div class="bar" style="margin:6px 0 14px"><i id="pb"></i></div><div class="card"><span id="ql" class="small soft"></span><p id="qt"></p><div id="opts"></div><div id="fb" role="status" hidden></div><p id="hint" class="soft" hidden></p></div></section>
-<section id="res" class="card" hidden><h2 id="rh"></h2><strong id="rs"></strong><p id="rp" class="soft"></p><div id="per"></div></section>
+<section id="quiz" hidden><div class="row small"><span id="qn"></span><span id="qs"></span></div><div class="bar" style="margin:6px 0 14px"><i id="pb"></i></div><div class="card"><span id="ql" class="small soft"></span><p id="qt"></p><div id="opts"></div><div id="fb" role="status" hidden></div><p id="hint" class="soft" hidden></p><div id="nav" hidden><button id="pv" class="alt">السابق</button><button id="nx">التالي</button></div></div></section>
+<section id="res" class="card" hidden><h2 id="rh"></h2><strong id="rs"></strong><p id="rp" class="soft"></p><div id="per"></div><div id="ra"><button id="back" class="alt">العودة إلى الأسئلة</button><button id="out2">تسجيل خروج</button></div></section>
 </main>
-<script src="questions.js?v=6"></script><script src="mqtt.min.js?v=6"></script><script src="shared.js?v=6"></script>
+<script src="questions.js?v=7"></script><script src="mqtt.min.js?v=7"></script><script src="shared.js?v=7"></script>
 <script>
 (async()=>{
 const show=id=>["msg","cl","pick","wait","quiz","res"].forEach(x=>$(x).hidden=x!==id);
@@ -47,9 +48,10 @@ let me=tab.get(LS)||{},st=null,cur=null,send,sentAt=0;
 me.ts=Math.max(me.ts||0,old.ts||0);
 const save=()=>{tab.set(LS,me);store.set(LS,{ts:me.ts});if(me.id)saved[me.n]=me;store.set(LS+":all",saved);$("out").hidden=!leave&&!me.id};
 const mine=n=>Object.hasOwn(saved,n)&&saved[n].sid===st.sid&&saved[n].id===st.taken[n];
-const push=()=>{if(send&&me.id&&me.n){sentAt=Date.now();send("/s/"+me.id,{id:me.id,n:me.n,sid:me.sid,a:me.a})}};
+const push=()=>{if(send&&me.id&&me.n){sentAt=Date.now();send("/s/"+me.id,{id:me.id,n:me.n,sid:me.sid,a:me.a,t:Date.now()})}};
 const reset=note=>{delete saved[me.n];me={ts:me.ts};cur=null;save();$("pn").textContent=note||"ابحث عن اسمك في القائمة واضغط عليه."};
-function choose(n){if(mine(n))me={...saved[n],ts:me.ts};else me={ts:me.ts,id:rnd(9),n,sid:st.sid,a:"-".repeat(N)};cur=null;save();push();render()}
+const keep=n=>st.keep&&Object.hasOwn(st.keep,n)?st.keep[n]:null; // إجابات من سجّل خروجه، ليكمل من أي جهاز
+function choose(n){if(mine(n))me={...saved[n],ts:me.ts};else me={ts:me.ts,id:rnd(9),n,sid:st.sid,a:keep(n)||"-".repeat(N)};cur=null;save();push();render()}
 async function onState(m){
   try{
     if(b64((await sha(unb64(m.pub))).slice(0,16))!==fp)return;
@@ -69,7 +71,7 @@ async function onState(m){
 }
 function names(){
   const f=$("find").value.trim();$("find").hidden=st.roster.length<13;
-  $("names").replaceChildren(...st.roster.filter(n=>n.includes(f)).map(n=>{const b=document.createElement("button");b.textContent=n;if(mine(n))b.textContent+=" (متابعة)";else b.disabled=!!st.taken[n];b.onclick=()=>choose(n);return b}));
+  $("names").replaceChildren(...st.roster.filter(n=>n.includes(f)).map(n=>{const b=document.createElement("button");b.textContent=n;if(mine(n)||keep(n))b.textContent+=" (متابعة)";else b.disabled=!!st.taken[n];b.onclick=()=>choose(n);return b}));
 }
 function render(){
   if(!st)return;
@@ -79,7 +81,12 @@ function render(){
   $("wn").textContent=me.n;
   if(st.phase==="lobby")return show("wait");
   if(st.phase==="end"){cur=null;return result()}
-  if(cur!==st.q)question(st.q);
+  if(st.m==="self"){
+    if(me.p==null){const u=me.a.indexOf("-",st.q);me.p=u<0?st.q:u;save()}
+    if(me.fin){cur=null;return result()}
+  }else{me.p=null;me.fin=false}
+  const q=st.m==="self"?me.p:st.q;
+  if(cur!==q)question(q);else mark(q);
   show("quiz");
 }
 let shownAt=0;
@@ -91,7 +98,9 @@ function question(q){
   mark(q);scrollTo(0,0);
 }
 function mark(q){
-  const a=me.a[q],f=$("fb");$("qs").textContent=ar(`الصحيح: ${scoreOf(me.a)}`);$("hint").hidden=f.hidden=a==="-";if(a==="-")return;
+  const a=me.a[q],f=$("fb");$("qs").textContent=ar(`الصحيح: ${scoreOf(me.a)}`);const self=st.m==="self";
+  $("nav").hidden=!self;$("pv").disabled=q===0;$("nx").textContent=q===N-1?"عرض نتيجتي":"التالي";
+  $("hint").hidden=self||a==="-";f.hidden=a==="-";if(a==="-")return;
   for(const b of $("opts").children){b.disabled=true;if(b.dataset.c==="0")b.className="ok";else if(b.dataset.c===a)b.className="no"}
   f.className=a==="0"?"ok":"no";f.innerHTML=`<b>${a==="0"?"إجابة صحيحة!":"إجابة غير صحيحة."}</b> ${math(QUESTIONS[q].e)}`;
   $("hint").textContent=q===N-1?"هذا آخر سؤال. ستظهر نتيجتك عندما ينهي المعلم المراجعة.":"انتظر حتى ينتقل المعلم إلى سؤال آخر.";
@@ -99,19 +108,25 @@ function mark(q){
 function answer(q,c){
   // مهلة قصيرة كي لا تقع لمسة قصد بها الطالب السؤال السابق على السؤال الجديد.
   if(st.phase!=="run"||q!==cur||me.a[q]!=="-"||Date.now()-shownAt<400)return;
-  me.a=me.a.slice(0,q)+c+me.a.slice(q+1);save();push();mark(q);$("hint").scrollIntoView({block:"nearest"});
+  me.a=me.a.slice(0,q)+c+me.a.slice(q+1);save();push();mark(q);$(st.m==="self"?"nav":"hint").scrollIntoView({block:"nearest"});
 }
+const step=d=>{if(me.p==null)return;if(me.p+d>=N)me.fin=true;else me.p=Math.max(0,me.p+d);save();render();scrollTo(0,0)};
+$("nx").onclick=()=>step(1);$("pv").onclick=()=>step(-1);
+$("back").onclick=()=>{me.fin=false;const u=me.a.indexOf("-");me.p=u<0?0:u;save();render();scrollTo(0,0)};
 function result(){
+  $("back").hidden=st.phase!=="run";
   const s=scoreOf(me.a),d=doneOf(me.a);
-  $("rh").textContent=d===N?`أحسنت يا ${me.n}، أكملت المراجعة`:`انتهت المراجعة يا ${me.n}`;$("rs").textContent=ar(`${s} من ${N}`);
-  $("rp").textContent=ar(`أجبت عن ${d} سؤالًا. هذه نتيجتك في كل درس:`);
+  $("rh").textContent=d===N?`أحسنت يا ${me.n}، أكملت المراجعة`:st.phase==="run"?`نتيجتك حتى الآن يا ${me.n}`:`انتهت المراجعة يا ${me.n}`;$("rs").textContent=ar(`${s} من ${N}`);
+  $("rp").textContent=ar(`أجبت عن ${d} سؤالًا${st.phase==="run"&&d<N?`، وبقي ${N-d}`:""}. هذه نتيجتك في كل درس:`);
   $("per").replaceChildren(...LESSONS.map((l,i)=>{const x=scoreOf(me.a.slice(i*5,i*5+5)),e=document.createElement("div");e.innerHTML=`<div class="row small"><span>${l}</span><b>${ar(x+" من 5")}</b></div><div class="bar"><i style="width:${x*20}%"></i></div>`;return e}));
   show("res");
 }
 $("chg").onclick=()=>{if(me.id)send("/s/"+me.id,{id:me.id,n:me.n,sid:me.sid,bye:1});reset();render()};
-let arm=0;$("out").onclick=()=>{ // إجابات الطالب تبقى عند المعلم
-  if(me.id&&Date.now()-arm>4000){arm=Date.now();$("out").textContent="اضغط ثانية للخروج";setTimeout(()=>$("out").textContent="خروج",4000);return}
-  save();me={ts:me.ts};tab.set(LS,me);leave?leave():location.reload()};
+let arm=0;$("out").onclick=$("out2").onclick=async e=>{ // إجابات الطالب تبقى عند المعلم
+  const B=e.currentTarget;
+  if(me.id&&Date.now()-arm>4000){arm=Date.now();B.textContent="اضغط ثانية للتأكيد";setTimeout(()=>B.textContent="تسجيل خروج",4000);return}
+  save();if(me.id){const m={id:me.id,n:me.n,sid:me.sid,a:me.a,off:1,t:Date.now()+1};me={ts:me.ts};tab.set(LS,me);await send("/s/"+m.id,m);await new Promise(r=>setTimeout(r,400))}
+  leave?leave():location.reload()};
 $("out").hidden=!leave&&!me.id;$("find").oninput=names;
 send=link(room,room.base+"/t",onState,n=>{$("net").className="net"+(n?" on":"");$("net").textContent=n?"متصل":"جارٍ الاتصال"},push);
 setInterval(push,15000);
