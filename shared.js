@@ -26,6 +26,8 @@ function link(room,topic,onMsg,onStatus,onUp){
     c.on("message",async(t,p)=>{let m;try{m=await room.open(p.toString())}catch{return}onMsg(m)});return c});
   return async(sub,o,retain)=>{const s=await room.seal(o);for(const c of cs)if(c.connected)c.publish(room.base+sub,s,{retain:!!retain})};
 }
+// ذاكرة التبويب وحده: تبقى بعد تحديث الصفحة ولا تنتقل إلى من يمسح الرمز بعده على الجهاز نفسه.
+const tab={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const scoreOf=a=>[...a].filter(x=>x==="0").length;
 const doneOf=a=>[...a].filter(x=>x!=="-").length;
 const N=QUESTIONS.length;
